@@ -10,8 +10,8 @@ export async function POST(request: Request) {
   const apiKey = process.env.ELEVENLABS_API_KEY;
   if (!apiKey) {
     return errorResponse(
-      "Add your ElevenLabs API key to .env.local to generate speech.",
-      500,
+      "Speech generation is turned off here. Run the app locally with your own ElevenLabs API key.",
+      503,
     );
   }
 

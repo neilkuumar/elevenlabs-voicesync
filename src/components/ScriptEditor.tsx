@@ -40,9 +40,9 @@ export function ScriptEditor({
         value={script}
         onChange={(event) => onScriptChange(event.target.value)}
         maxLength={MAX_CHARACTERS}
-        readOnly={!isEditable}
+        disabled={!isEditable}
         rows={8}
-        className="w-full resize-none rounded-2xl border border-line bg-surface p-5 leading-relaxed outline-none transition-colors placeholder:text-faint focus:border-track"
+        className="w-full resize-none rounded-2xl border border-line bg-surface p-5 leading-relaxed outline-none transition-colors placeholder:text-faint focus:border-track disabled:cursor-not-allowed disabled:bg-transparent disabled:text-subtle"
       />
 
       {!isEditable && (

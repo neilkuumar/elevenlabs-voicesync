@@ -4,6 +4,8 @@ Write a script, turn it into speech with the [ElevenLabs API](https://elevenlabs
 
 Built with Next.js, TypeScript and Tailwind CSS.
 
+**Live demo:** https://elevenlabs-voicesync.vercel.app
+
 ## Features
 
 - Generates speech and character-level timings in a single request
