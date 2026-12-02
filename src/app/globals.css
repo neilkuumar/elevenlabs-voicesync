@@ -1,0 +1,21 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans: var(--font-inter);
+}
+
+/* A dark palette in the style of the ElevenLabs app, with a violet accent. */
+@theme {
+  --color-background: #0f0f10;
+  --color-surface: #ffffff0b;
+  --color-surface-hover: #ffffff13;
+  --color-line: #ffffff13;
+  --color-track: #ffffff29;
+  --color-faint: #ffffff59;
+  --color-subtle: #ffffff87;
+  --color-secondary: #ffffffa4;
+  --color-accent: #a78bfa;
+  --color-accent-hover: #c4b5fd;
+
+  --radius-control: 10px;
+}
