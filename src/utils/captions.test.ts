@@ -3,7 +3,6 @@ import {
   buildCues,
   cueText,
   findCueIndex,
-  getWordState,
   nextCueStart,
   previousCueStart,
   toSrt,
@@ -34,15 +33,11 @@ describe("toWords", () => {
     expect(words[1].start).toBeCloseTo(0.3);
     expect(words[1].end).toBeCloseTo(0.8);
   });
-});
 
-describe("getWordState", () => {
-  const word = { text: "hello", start: 1, end: 2 };
+  it("skips audio tags, which aren't spoken", () => {
+    const words = toWords(alignmentFor("[excited] Hello [laughs]there"));
 
-  it("tracks a word against the playhead", () => {
-    expect(getWordState(word, 0.5)).toBe("upcoming");
-    expect(getWordState(word, 1.5)).toBe("current");
-    expect(getWordState(word, 2)).toBe("spoken");
+    expect(words.map((word) => word.text)).toEqual(["Hello", "there"]);
   });
 });
 

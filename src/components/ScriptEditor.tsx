@@ -1,4 +1,4 @@
-import { Button } from "@/components/Button";
+import { Button } from "@/components/ui/button";
 import { MAX_CHARACTERS } from "@/services/speech";
 
 type ScriptEditorProps = {
@@ -30,7 +30,7 @@ export function ScriptEditor({
         <label htmlFor="script" className="font-medium">
           Script
         </label>
-        <span className="text-sm tabular-nums text-subtle">
+        <span className="text-sm tabular-nums text-muted-foreground">
           {script.length} / {MAX_CHARACTERS}
         </span>
       </div>
@@ -42,27 +42,26 @@ export function ScriptEditor({
         maxLength={MAX_CHARACTERS}
         disabled={!isEditable}
         rows={8}
-        className="w-full resize-none rounded-2xl border border-line bg-surface p-5 leading-relaxed outline-none transition-colors placeholder:text-faint focus:border-track disabled:cursor-not-allowed disabled:bg-transparent disabled:text-subtle"
+        className="w-full resize-none rounded-2xl border bg-muted p-5 leading-relaxed outline-none transition-colors placeholder:text-muted-foreground focus:border-ring disabled:cursor-not-allowed disabled:bg-transparent disabled:text-muted-foreground"
       />
 
       {!isEditable && (
-        <p className="text-sm text-subtle">
+        <p className="text-sm text-muted-foreground">
           This demo plays a pre-generated intro. To try your own script, run it
           locally with your ElevenLabs API key.
         </p>
       )}
 
       {error && (
-        <p role="alert" className="text-sm text-red-400">
+        <p role="alert" className="text-sm text-destructive">
           {error}
         </p>
       )}
 
       <Button
         type="submit"
-        variant="primary"
         disabled={isGenerating || !script.trim()}
-        className="h-10 w-full rounded-control text-sm"
+        className="h-10 w-full"
       >
         {isGenerating ? "Generating voice…" : "Generate voice"}
       </Button>

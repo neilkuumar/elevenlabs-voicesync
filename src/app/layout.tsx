@@ -18,13 +18,8 @@ export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en">
-      <body
-        className={classNames(
-          inter.variable,
-          "bg-background font-sans text-white antialiased",
-        )}
-      >
+    <html lang="en" className="dark">
+      <body className={classNames(inter.variable, "font-sans antialiased")}>
         {children}
       </body>
     </html>

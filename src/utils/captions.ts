@@ -11,9 +11,6 @@ export type Word = {
   end: number;
 };
 
-/** Where a word is relative to the playhead. */
-export type WordState = "spoken" | "current" | "upcoming";
-
 /** One caption line: a short run of words shown together. */
 export type Cue = {
   start: number;
@@ -28,15 +25,29 @@ export function buildCues(alignment: Alignment): Cue[] {
   return toCues(toWords(alignment));
 }
 
-/** Joins characters into words, splitting on whitespace. */
+/**
+ * Joins characters into words, splitting on whitespace.
+ * Audio tags like [excited] shape how the voice sounds but aren't spoken, so they're skipped,
+ * matching ElevenLabs UI's Transcript Viewer.
+ */
 export function toWords(alignment: Alignment): Word[] {
   const { characters, characterStartTimesSeconds, characterEndTimesSeconds } =
     alignment;
   const words: Word[] = [];
   let current: Word | null = null;
+  let insideAudioTag = false;
 
   for (let i = 0; i < characters.length; i++) {
     const character = characters[i];
+
+    if (character === "[") {
+      insideAudioTag = true;
+      current = null;
+    }
+    if (insideAudioTag) {
+      if (character === "]") insideAudioTag = false;
+      continue;
+    }
 
     if (/\s/.test(character)) {
       current = null;
@@ -90,12 +101,6 @@ function toCue(words: Word[]): Cue {
 
 export function cueText(cue: Cue): string {
   return cue.words.map((word) => word.text).join(" ");
-}
-
-export function getWordState(word: Word, time: number): WordState {
-  if (word.start <= time && time < word.end) return "current";
-  if (word.end <= time) return "spoken";
-  return "upcoming";
 }
 
 /** The index of the cue playing at `time`, or -1 before the first one starts. */

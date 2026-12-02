@@ -6,6 +6,8 @@ const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
   globalIgnores([".next/**", "out/**", "build/**", "next-env.d.ts"]),
+  // Components copied from ElevenLabs UI, kept as published upstream.
+  globalIgnores(["src/components/ui/**", "src/hooks/use-transcript-viewer.ts"]),
 ]);
 
 export default eslintConfig;

@@ -2,7 +2,7 @@
 
 Write a script, turn it into speech with the [ElevenLabs API](https://elevenlabs.io/docs), and play it back with captions that follow along word by word.
 
-Built with Next.js, TypeScript and Tailwind CSS.
+Built with Next.js, TypeScript, Tailwind CSS and [ElevenLabs UI](https://ui.elevenlabs.io) components.
 
 **Live demo:** https://elevenlabs-voicesync.vercel.app
 
@@ -34,8 +34,8 @@ The public demo runs without an API key. Visitors can play the pre-generated int
 
 1. `src/app/api/speech/route.ts` calls ElevenLabs' [text to speech with timestamps](https://elevenlabs.io/docs/api-reference/text-to-speech/convert-with-timestamps) endpoint on the server, so the API key never reaches the browser.
 2. The response has the audio plus a start and end time for every character. `src/utils/captions.ts` joins characters into words, then words into caption lines. Lines break at the end of a sentence, at a comma once a line has a few words, or after 12 words.
-3. `src/hooks/useAudioPlayer.ts` reads the playhead on every animation frame, so the highlight moves smoothly rather than jumping four times a second as `timeupdate` would.
-4. `src/utils/audio.ts` decodes the audio in the browser to measure its loudness for the waveform.
+3. Playback uses ElevenLabs UI's [Transcript Viewer](https://ui.elevenlabs.io/docs/components/transcript-viewer), which highlights the current word, and its [waveform scrubber](https://ui.elevenlabs.io/docs/components/waveform). `src/components/Player.tsx` builds on them with caption lines and timestamps that scroll into view, click-to-seek on words, line skipping, keyboard shortcuts and playback speed.
+4. `src/utils/audio.ts` decodes the audio in the browser to measure its loudness, so the waveform shows the real audio.
 5. The default intro is generated once by `npm run generate:intro` and shipped as `public/intro.json`, so it plays without calling the API. Anything generated during a visit is cached, so asking for the same script again doesn't call the API either.
 
 ## Project structure
@@ -43,7 +43,7 @@ The public demo runs without an API key. Visitors can play the pre-generated int
 ```
 src/
   app/         Pages, layout and the /api/speech route
-  components/  React components only
+  components/  React components; ui/ holds the ElevenLabs UI and shadcn/ui components
   hooks/       React hooks
   services/    Calls to our API
   utils/       Plain functions with no React, each with tests where there's logic

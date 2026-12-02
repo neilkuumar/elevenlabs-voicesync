@@ -1,134 +1,242 @@
-import { useCallback, useEffect } from "react";
-import { Pause, Play, SkipBack, SkipForward } from "lucide-react";
-import { Button } from "@/components/Button";
-import { Transcript } from "@/components/Transcript";
-import { Waveform } from "@/components/Waveform";
-import { useAudioPlayer } from "@/hooks/useAudioPlayer";
+import {
+  Fragment,
+  useEffect,
+  useEffectEvent,
+  useMemo,
+  useRef,
+  useState,
+  type ComponentProps,
+} from "react";
+import { SkipBack, SkipForward } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import {
+  TranscriptViewerAudio,
+  TranscriptViewerContainer,
+  TranscriptViewerPlayPauseButton,
+  TranscriptViewerWord,
+  useTranscriptViewerContext,
+} from "@/components/ui/transcript-viewer";
+import { AudioScrubber } from "@/components/ui/waveform";
 import {
   findCueIndex,
   formatTime,
   nextCueStart,
   previousCueStart,
+  toCues,
+  type Alignment,
   type Cue,
 } from "@/utils/captions";
 import { nextPlaybackSpeed } from "@/utils/playback";
 
 type PlayerProps = {
   audioUrl: string;
+  alignment: Alignment;
   cues: Cue[];
   peaks: number[];
 };
 
-export function Player({ audioUrl, cues, peaks }: PlayerProps) {
+/** Plays the narration using ElevenLabs UI's Transcript Viewer and waveform scrubber. */
+export function Player({ audioUrl, alignment, cues, peaks }: PlayerProps) {
+  return (
+    <TranscriptViewerContainer
+      audioSrc={audioUrl}
+      audioType="audio/mpeg"
+      alignment={alignment}
+      className="mt-6 space-y-6 p-0"
+    >
+      <PlayerControls cues={cues} peaks={peaks} />
+      <TranscriptViewerAudio />
+    </TranscriptViewerContainer>
+  );
+}
+
+type PlayerControlsProps = {
+  cues: Cue[];
+  peaks: number[];
+};
+
+/** Everything inside the Transcript Viewer, so it can read playback state from its context. */
+function PlayerControls({ cues, peaks }: PlayerControlsProps) {
   const {
-    isPlaying,
     currentTime,
     duration: audioDuration,
-    playbackRate,
-    togglePlay,
-    seek,
-    getCurrentTime,
-    setPlaybackRate,
-  } = useAudioPlayer(audioUrl);
+    isPlaying,
+    play,
+    pause,
+    seekToTime,
+    audioRef,
+  } = useTranscriptViewerContext();
+  const [playbackRate, setPlaybackRate] = useState(1);
 
   // Use the end of the last caption until the browser reports the audio's real length.
   const duration = audioDuration || cues[cues.length - 1].end;
-  const activeIndex = findCueIndex(cues, currentTime);
 
-  const goToPreviousLine = useCallback(() => {
-    seek(previousCueStart(cues, getCurrentTime()));
-  }, [cues, seek, getCurrentTime]);
+  function changeSpeed() {
+    const rate = nextPlaybackSpeed(playbackRate);
+    if (audioRef.current) audioRef.current.playbackRate = rate;
+    setPlaybackRate(rate);
+  }
 
-  const goToNextLine = useCallback(() => {
-    const start = nextCueStart(cues, getCurrentTime());
-    if (start !== null) seek(start);
-  }, [cues, seek, getCurrentTime]);
+  function goToPreviousLine() {
+    seekToTime(previousCueStart(cues, audioRef.current?.currentTime ?? 0));
+  }
+
+  function goToNextLine() {
+    const start = nextCueStart(cues, audioRef.current?.currentTime ?? 0);
+    if (start !== null) seekToTime(start);
+  }
 
   // Keyboard shortcuts: space to play or pause, left and right arrows to move between lines.
-  useEffect(() => {
-    function handleKeyDown(event: KeyboardEvent) {
-      const target =
-        event.target instanceof HTMLElement ? event.target : document.body;
-      if (target.closest("input, textarea")) return;
+  const handleKeyDown = useEffectEvent((event: KeyboardEvent) => {
+    const target =
+      event.target instanceof HTMLElement ? event.target : document.body;
+    if (target.closest("input, textarea")) return;
 
-      if (event.key === " " && !target.closest("button")) {
-        event.preventDefault();
-        togglePlay();
-      } else if (event.key === "ArrowLeft") {
-        goToPreviousLine();
-      } else if (event.key === "ArrowRight") {
-        goToNextLine();
-      }
+    if (event.key === " " && !target.closest("button")) {
+      event.preventDefault();
+      if (isPlaying) pause();
+      else play();
+    } else if (event.key === "ArrowLeft") {
+      goToPreviousLine();
+    } else if (event.key === "ArrowRight") {
+      goToNextLine();
     }
+  });
 
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [togglePlay, goToPreviousLine, goToNextLine]);
+  useEffect(() => {
+    const listener = (event: KeyboardEvent) => handleKeyDown(event);
+    window.addEventListener("keydown", listener);
+    return () => window.removeEventListener("keydown", listener);
+  }, []);
 
   return (
-    <div className="mt-6 space-y-6">
+    <>
       <div className="flex items-baseline justify-between">
         <h2 className="font-medium">Narration transcript</h2>
-        <span className="text-sm tabular-nums text-subtle">
+        <span className="text-sm tabular-nums text-muted-foreground">
           {formatTime(duration)}
         </span>
       </div>
 
-      <Transcript
-        cues={cues}
-        activeIndex={activeIndex}
+      <CaptionLines />
+
+      <AudioScrubber
+        data={peaks}
         currentTime={currentTime}
-        onSeek={seek}
+        duration={duration}
+        onSeek={seekToTime}
       />
 
-      <Waveform
-        peaks={peaks}
-        progress={currentTime / duration}
-        onSeek={(fraction) => seek(fraction * duration)}
-      />
-
-      <div className="flex items-center justify-between text-sm tabular-nums text-subtle">
+      <div className="flex items-center justify-between text-sm tabular-nums text-muted-foreground">
         <span>
           {formatTime(currentTime)} / {formatTime(duration)}
         </span>
-        <Button
-          onClick={() => setPlaybackRate(nextPlaybackSpeed(playbackRate))}
-          className="h-8 rounded-control px-2.5 text-sm"
-        >
+        <Button variant="ghost" size="sm" onClick={changeSpeed}>
           {playbackRate}× speed
         </Button>
       </div>
 
       <div className="flex items-center justify-center gap-6">
         <Button
+          variant="ghost"
+          size="icon"
           onClick={goToPreviousLine}
           aria-label="Previous line"
-          className="rounded-full p-3"
         >
           <SkipBack className="size-5" />
         </Button>
-
-        <Button
-          variant="primary"
-          onClick={togglePlay}
-          aria-label={isPlaying ? "Pause" : "Play"}
+        <TranscriptViewerPlayPauseButton
+          variant="default"
           className="size-14 rounded-full"
-        >
-          {isPlaying ? (
-            <Pause className="size-6" fill="currentColor" />
-          ) : (
-            <Play className="size-6 translate-x-0.5" fill="currentColor" />
-          )}
-        </Button>
-
+        />
         <Button
+          variant="ghost"
+          size="icon"
           onClick={goToNextLine}
           aria-label="Next line"
-          className="rounded-full p-3"
         >
           <SkipForward className="size-5" />
         </Button>
       </div>
-    </div>
+    </>
+  );
+}
+
+type WordStatus = ComponentProps<typeof TranscriptViewerWord>["status"];
+
+/**
+ * The transcript as caption lines with their timestamps, keeping the line being spoken in view.
+ * Words and their timing come from the Transcript Viewer; click any word to jump to it.
+ */
+function CaptionLines() {
+  const { words, currentWordIndex, currentTime, duration, seekToWord } =
+    useTranscriptViewerContext();
+
+  // Group the viewer's words into caption lines, noting where each line starts in the word list.
+  const lines = useMemo(() => {
+    const cues = toCues(
+      words.map((word) => ({
+        text: word.text,
+        start: word.startTime,
+        end: word.endTime,
+      })),
+    );
+    const lines = [];
+    let firstWord = 0;
+    for (const cue of cues) {
+      lines.push({ ...cue, firstWord });
+      firstWord += cue.words.length;
+    }
+    return lines;
+  }, [words]);
+
+  const activeIndex = findCueIndex(lines, currentTime);
+  const hasEnded = duration > 0 && currentTime >= duration - 0.01;
+  const activeLineRef = useRef<HTMLLIElement>(null);
+
+  useEffect(() => {
+    activeLineRef.current?.scrollIntoView({
+      block: "nearest",
+      behavior: "smooth",
+    });
+  }, [activeIndex]);
+
+  function getStatus(index: number): WordStatus {
+    if (hasEnded || index < currentWordIndex) return "spoken";
+    return index === currentWordIndex ? "current" : "unspoken";
+  }
+
+  return (
+    <ol className="max-h-80 space-y-5 overflow-y-auto rounded-2xl border bg-muted p-5">
+      {lines.map((line, lineIndex) => (
+        <li
+          key={lineIndex}
+          ref={lineIndex === activeIndex ? activeLineRef : null}
+        >
+          <p className="text-xs tabular-nums text-muted-foreground">
+            {formatTime(line.start)} — {formatTime(line.end)}
+          </p>
+
+          <p className="mt-1 leading-relaxed">
+            {line.words.map((_, offset) => {
+              const index = line.firstWord + offset;
+              const word = words[index];
+
+              return (
+                <Fragment key={index}>
+                  {offset > 0 && " "}
+                  <TranscriptViewerWord
+                    word={word}
+                    status={getStatus(index)}
+                    onClick={() => seekToWord(word)}
+                    className="-mx-0.5 cursor-pointer"
+                  />
+                </Fragment>
+              );
+            })}
+          </p>
+        </li>
+      ))}
+    </ol>
   );
 }
